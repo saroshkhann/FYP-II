@@ -53,5 +53,9 @@ dependencies {
 // TensorFlow Lite Support Library
     implementation 'org.tensorflow:tensorflow-lite-support:0.4.4'
 
+    // DNS Java for parsing DNS queries
+    implementation 'dnsjava:dnsjava:3.5.3'
 
+    // WorkManager
+    implementation 'androidx.work:work-runtime:2.9.0'
 }

@@ -6,6 +6,7 @@
 
 
     <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
     <color name="flatui_turquoise">#1abc9c</color>
     <color name="flatui_wet_asphalt">#34495e</color>
     <color name="flatui_midnight_blue">#2c3e50</color>
@@ -18,5 +19,30 @@
     <color name="flatui_orange">#e67e22</color>
     <color name="flatui_carrot">#e67e22</color>
 
+    <color name="color_text_primary">#212121</color>
+    <color name="color_text_secondary">#757575</color>
+    <color name="color_text_hint">#BDBDBD</color>
+    <color name="color_switch_thumb">#4CB5D9</color>
+    <color name="color_switch_track">#A4D7E8</color>
+    
+    <color name="color_bg_keywords">#FFF0EE</color>
+    <color name="color_icon_keywords">#9B5A53</color>
+    
+    <color name="color_bg_websites">#F0F8FF</color>
+    <color name="color_icon_websites">#2A6276</color>
+    
+    <color name="color_bg_anomaly">#FFF5F5</color>
+    <color name="color_text_anomaly_title">#6D4C41</color>
+    <color name="color_btn_anomaly">#7C5446</color>
+    
+    <color name="color_icon_block_bg">#FFF0EE</color>
+    <color name="color_icon_block">#D32F2F</color>
+    
+    <color name="color_icon_gray_bg">#F5F5F5</color>
+    
+    <color name="color_yellow_timer">#F9D301</color>
+    <color name="color_gray_timer_top">#707070</color>
+    <color name="color_timer_text">#1ABC9C</color>
+    <color name="color_bottom_nav_selected">#E0F7FA</color>
 
 </resources>

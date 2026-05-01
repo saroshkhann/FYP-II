@@ -45,6 +45,9 @@ import com.mustafafyp.guardianai.ai.FeatureNormConstants;
 import java.util.*;
 import java.util.concurrent.*;
 
+import androidx.work.PeriodicWorkRequest;
+import androidx.work.WorkManager;
+import com.mustafafyp.guardianai.utils.NetworkMonitorWorker;
 import static com.mustafafyp.guardianai.NotificationChannelCreator.CHANNEL_ID;
 
 public class MainForegroundService extends Service {
@@ -138,6 +141,10 @@ public class MainForegroundService extends Service {
 				TimeUnit.MILLISECONDS
 		);
 
+		// Schedule Network Monitor
+		PeriodicWorkRequest networkWorkRequest = new PeriodicWorkRequest.Builder(NetworkMonitorWorker.class, 15, TimeUnit.MINUTES).build();
+		WorkManager.getInstance(this).enqueueUniquePeriodicWork("NetworkMonitorWork", androidx.work.ExistingPeriodicWorkPolicy.KEEP, networkWorkRequest);
+
 		return START_STICKY;
 	}
 
@@ -190,19 +197,20 @@ public class MainForegroundService extends Service {
 
 		// 🔹 Apps (real-time + preserves blocked state)
 		appsListener = databaseReference.child("childs")
-				.orderByChild("email")
-				.equalTo(childEmail)
+				.child(uid)
+				.child("apps")
 				.addValueEventListener(new ValueEventListener() {
 					@Override
 					public void onDataChange(@NonNull DataSnapshot s) {
 						if (!s.exists()) return;
 
-						Child child = s.getChildren().iterator().next()
-								.getValue(Child.class);
+						ArrayList<App> fetchedApps = new ArrayList<>();
+						for (DataSnapshot appSnapshot : s.getChildren()) {
+							App app = appSnapshot.getValue(App.class);
+							if (app != null) fetchedApps.add(app);
+						}
 
-						if (child == null || child.getApps() == null) return;
-
-						apps = child.getApps();
+						apps = fetchedApps;
 						appsLoadedFromFirebase = true;
 
 						mergeInstalledAppsWithFirebase();

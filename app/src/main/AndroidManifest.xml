@@ -96,6 +96,27 @@
             android:exported="false"
             android:foregroundServiceType="location" />
 
+        <service
+            android:name="com.mustafafyp.guardianai.services.ContentFilterAccessibilityService"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true"
+            android:label="Guardian Content Filter">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
+        <service
+            android:name="com.mustafafyp.guardianai.services.GuardianVpnService"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
         <!-- Boot Receiver -->
         <receiver
             android:name="com.mustafafyp.guardianai.broadcasts.BootCompleteReceiver"

@@ -257,5 +257,9 @@
         <item name="android:paddingStart">@dimen/padding_32dp</item>
         <item name="android:background">?android:selectableItemBackground</item>
     </style>
-    <!--TO BE CONTINUED-->
+    <style name="SwitchTheme" parent="Theme.AppCompat.Light">
+        <item name="colorControlActivated">@color/color_switch_thumb</item>
+        <item name="colorSwitchThumbNormal">@color/flatui_silver</item>
+        <item name="android:colorForeground">@color/color_switch_track</item>
+    </style>
 </resources>

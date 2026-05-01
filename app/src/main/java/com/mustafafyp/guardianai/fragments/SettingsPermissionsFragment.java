@@ -37,6 +37,8 @@ public class SettingsPermissionsFragment extends Fragment implements CompoundBut
 	private Switch switchOverlayPermission;
 	private Switch switchPackageUsagePermission;
 	private Switch switchDeviceAdminPermission;
+	private Switch switchAccessibilityPermission;
+	private Switch switchVpnPermission;
 	private Context context;
 	private Activity activity;
 	private View layout;
@@ -114,6 +116,14 @@ public class SettingsPermissionsFragment extends Fragment implements CompoundBut
 		switchDeviceAdminPermission.setChecked(isDeviceAdmin());
 		switchDeviceAdminPermission.setOnCheckedChangeListener(this);
 		
+		switchAccessibilityPermission = view.findViewById(R.id.switchAccessibilityPermission);
+		switchAccessibilityPermission.setChecked(isAccessibilityGranted());
+		switchAccessibilityPermission.setOnCheckedChangeListener(this);
+		
+		switchVpnPermission = view.findViewById(R.id.switchVpnPermission);
+		switchVpnPermission.setChecked(isVpnGranted());
+		switchVpnPermission.setOnCheckedChangeListener(this);
+		
 	}
 	
 	private boolean isPackageUsagePermissionGranted() {
@@ -121,7 +131,7 @@ public class SettingsPermissionsFragment extends Fragment implements CompoundBut
 	}
 	
 	private boolean checkAllPermissions() {
-		return isDeviceAdmin() && isWriteSettingsPermissionGranted() && isOverlayPermissionGranted();//TODO::PackageUsage
+		return isDeviceAdmin() && isWriteSettingsPermissionGranted() && isOverlayPermissionGranted() && isAccessibilityGranted(); // VPN might be optional for basic setup, but let's check basic ones
 	}
 	
 	private boolean isWriteSettingsPermissionGranted() {
@@ -144,6 +154,29 @@ public class SettingsPermissionsFragment extends Fragment implements CompoundBut
 		DevicePolicyManager devicePolicyManager = (DevicePolicyManager) activity.getSystemService(Context.DEVICE_POLICY_SERVICE);
 		ComponentName componentName = new ComponentName(context, AdminReceiver.class);
 		return devicePolicyManager.isAdminActive(componentName);
+	}
+	
+	private boolean isAccessibilityGranted() {
+		int accessibilityEnabled = 0;
+		final String service = context.getPackageName() + "/" + com.mustafafyp.guardianai.services.ContentFilterAccessibilityService.class.getCanonicalName();
+		try {
+			accessibilityEnabled = Settings.Secure.getInt(context.getApplicationContext().getContentResolver(), android.provider.Settings.Secure.ACCESSIBILITY_ENABLED);
+		} catch (Settings.SettingNotFoundException e) {
+			// Ignore
+		}
+		if (accessibilityEnabled == 1) {
+			String settingValue = Settings.Secure.getString(context.getApplicationContext().getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+			if (settingValue != null) {
+				return settingValue.contains(service);
+			}
+		}
+		return false;
+	}
+
+	private boolean isVpnGranted() {
+		// Cannot easily check VpnService permission without starting it, assume false initially or check if prepared
+		Intent intent = android.net.VpnService.prepare(context);
+		return intent == null;
 	}
 	
 	private void startInformationDialogFragment(String message) {
@@ -171,6 +204,12 @@ public class SettingsPermissionsFragment extends Fragment implements CompoundBut
 
 			} else if (id == R.id.switchDeviceAdminPermission) {
 				requestDeviceAdminPermission();
+
+			} else if (id == R.id.switchAccessibilityPermission) {
+				requestAccessibilityPermission();
+
+			} else if (id == R.id.switchVpnPermission) {
+				requestVpnPermission();
 			}
 
 		}
@@ -228,6 +267,23 @@ public class SettingsPermissionsFragment extends Fragment implements CompoundBut
 		boolean adminActive = devicePolicyManager.isAdminActive(componentName);
 		enableDeviceAdmin(componentName);
 		
+	}
+	
+	private void requestAccessibilityPermission() {
+		if (!isAccessibilityGranted()) {
+			Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+			startActivity(intent);
+		}
+	}
+	
+	private void requestVpnPermission() {
+		Intent intent = android.net.VpnService.prepare(context);
+		if (intent != null) {
+			startActivityForResult(intent, 0);
+		} else {
+			// Already granted, start the service
+			context.startService(new Intent(context, com.mustafafyp.guardianai.services.GuardianVpnService.class));
+		}
 	}
 	
 	private void enableDeviceAdmin(ComponentName componentName) {

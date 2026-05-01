@@ -116,82 +116,79 @@ public class ChildSignedInActivity extends AppCompatActivity implements OnPermis
 
 	private void sendSOSAlert(String email) {
 		android.util.Log.i("SOS_DEBUG", "sendSOSAlert called with email: " + email);
-		com.google.firebase.database.DatabaseReference ref = com.google.firebase.database.FirebaseDatabase.getInstance().getReference("users/childs");
-		ref.orderByChild("email").equalTo(email).addListenerForSingleValueEvent(new com.google.firebase.database.ValueEventListener() {
-			@Override
-			public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snapshot) {
-				android.util.Log.i("SOS_DEBUG", "Firebase query returned, exists: " + snapshot.exists());
-				if (snapshot.exists()) {
-					String uid = snapshot.getChildren().iterator().next().getKey();
-					android.util.Log.i("SOS_DEBUG", "Found child UID: " + uid);
-					if (uid != null) {
-						// Push alert
-						com.mustafafyp.guardianai.models.Alert sosAlert = new com.mustafafyp.guardianai.models.Alert(
-							"SOS Emergency",
-							"Child has triggered an SOS alert!",
-							System.currentTimeMillis()
-						);
-						com.google.firebase.database.FirebaseDatabase.getInstance()
-							.getReference("users/childs/" + uid + "/alerts")
-							.push()
-							.setValue(sosAlert)
-							.addOnSuccessListener(v -> android.util.Log.i("SOS_DEBUG", "SOS Alert written SUCCESSFULLY"))
-							.addOnFailureListener(e -> android.util.Log.e("SOS_DEBUG", "SOS Alert write FAILED", e));
-						
-						Toast.makeText(ChildSignedInActivity.this, "SOS Alert Sent!", Toast.LENGTH_SHORT).show();
-					}
-				} else {
-					android.util.Log.e("SOS_DEBUG", "No child found with email: " + email);
-				}
-			}
-
-			@Override
-			public void onCancelled(@NonNull com.google.firebase.database.DatabaseError error) {
-				android.util.Log.e("SOS_DEBUG", "Firebase query cancelled", error.toException());
-			}
-		});
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) return;
+        String uid = user.getUid();
+        
+        com.mustafafyp.guardianai.models.Alert sosAlert = new com.mustafafyp.guardianai.models.Alert(
+            "SOS Emergency",
+            "Child has triggered an SOS alert!",
+            System.currentTimeMillis()
+        );
+        com.google.firebase.database.FirebaseDatabase.getInstance()
+            .getReference("users/childs/" + uid + "/alerts")
+            .push()
+            .setValue(sosAlert)
+            .addOnSuccessListener(v -> android.util.Log.i("SOS_DEBUG", "SOS Alert written SUCCESSFULLY"))
+            .addOnFailureListener(e -> android.util.Log.e("SOS_DEBUG", "SOS Alert write FAILED", e));
+        
+        Toast.makeText(ChildSignedInActivity.this, "SOS Alert Sent!", Toast.LENGTH_SHORT).show();
 	}
 
 
 	private void setupRealtimeListeners(String email) {
-		com.google.firebase.database.DatabaseReference ref = com.google.firebase.database.FirebaseDatabase.getInstance().getReference("users/childs");
-		ref.orderByChild("email").equalTo(email).addValueEventListener(new com.google.firebase.database.ValueEventListener() {
-			@Override
-			public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snapshot) {
-				if (snapshot.exists()) {
-					com.google.firebase.database.DataSnapshot childNode = snapshot.getChildren().iterator().next();
-					Child child = childNode.getValue(Child.class);
-					if (child != null) {
-						updateDashboardUI(child);
-					}
-				}
-			}
-
-			@Override
-			public void onCancelled(@NonNull com.google.firebase.database.DatabaseError error) {}
-		});
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) return;
+        String uid = user.getUid();
+        
+        // Only fetch name, screenLock, and location instead of entire child node
+        com.google.firebase.database.DatabaseReference ref = com.google.firebase.database.FirebaseDatabase.getInstance().getReference("users/childs").child(uid);
+        
+        ref.child("name").addValueEventListener(new com.google.firebase.database.ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snapshot) {
+                String name = snapshot.getValue(String.class);
+                TextView txtGreeting = findViewById(R.id.txtGreeting);
+                if (txtGreeting != null && name != null) {
+                    java.util.Calendar c = java.util.Calendar.getInstance();
+                    int timeOfDay = c.get(java.util.Calendar.HOUR_OF_DAY);
+                    String greeting = (timeOfDay < 12) ? "Good Morning, " : (timeOfDay < 16) ? "Good Afternoon, " : "Good Evening, ";
+                    txtGreeting.setText(greeting + name + "!");
+                }
+            }
+            @Override public void onCancelled(@NonNull com.google.firebase.database.DatabaseError error) {}
+        });
+        
+        ref.child("screenLock").addValueEventListener(new com.google.firebase.database.ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snapshot) {
+                com.mustafafyp.guardianai.models.ScreenLock lock = snapshot.getValue(com.mustafafyp.guardianai.models.ScreenLock.class);
+                updateDashboardStatus(lock, null);
+            }
+            @Override public void onCancelled(@NonNull com.google.firebase.database.DatabaseError error) {}
+        });
+        
+        ref.child("location").addValueEventListener(new com.google.firebase.database.ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snapshot) {
+                com.mustafafyp.guardianai.models.Location loc = snapshot.getValue(com.mustafafyp.guardianai.models.Location.class);
+                updateDashboardStatus(null, loc);
+            }
+            @Override public void onCancelled(@NonNull com.google.firebase.database.DatabaseError error) {}
+        });
 	}
-
-	private void updateDashboardUI(Child child) {
+	
+	private com.mustafafyp.guardianai.models.ScreenLock currentLock;
+	private com.mustafafyp.guardianai.models.Location currentLoc;
+	
+	private void updateDashboardStatus(com.mustafafyp.guardianai.models.ScreenLock lock, com.mustafafyp.guardianai.models.Location loc) {
+	    if (lock != null) currentLock = lock;
+	    if (loc != null) currentLoc = loc;
+	    
 		TextView txtStatus = findViewById(R.id.txtStatus); 
 		TextView txtStatusDesc = findViewById(R.id.txtStatusDesc);
 		ImageView imgStatus = findViewById(R.id.imgStatus);
-		TextView txtGreeting = findViewById(R.id.txtGreeting);
 		TextView txtCurrentDate = findViewById(R.id.txtCurrentDate);
-
-		if (txtStatus == null || child.getScreenLock() == null) return;
-
-		// Update Greeting
-		if (txtGreeting != null) {
-			java.util.Calendar c = java.util.Calendar.getInstance();
-			int timeOfDay = c.get(java.util.Calendar.HOUR_OF_DAY);
-			String greeting;
-			if (timeOfDay < 12) greeting = "Good Morning, ";
-			else if (timeOfDay < 16) greeting = "Good Afternoon, ";
-			else greeting = "Good Evening, ";
-			
-			txtGreeting.setText(greeting + child.getName() + "!");
-		}
 
 		// Update Date
 		if (txtCurrentDate != null) {
@@ -199,12 +196,14 @@ public class ChildSignedInActivity extends AppCompatActivity implements OnPermis
 			txtCurrentDate.setText(sdf.format(new java.util.Date()));
 		}
 
-		if (child.getScreenLock().isLocked()) {
+        if (txtStatus == null) return;
+
+		if (currentLock != null && currentLock.isLocked()) {
 			txtStatus.setText("Device is Locked");
 			txtStatus.setTextColor(android.graphics.Color.RED);
 			if (imgStatus != null) imgStatus.setColorFilter(android.graphics.Color.RED);
 			txtStatusDesc.setText("Your parents have temporarily locked this device.");
-		} else if (child.getLocation() != null && child.getLocation().isOutOfFence()) {
+		} else if (currentLoc != null && currentLoc.isOutOfFence()) {
 			txtStatus.setText("Outside Safe Zone");
 			txtStatus.setTextColor(android.graphics.Color.parseColor("#FBC02D")); // Amber
 			if (imgStatus != null) imgStatus.setColorFilter(android.graphics.Color.parseColor("#FBC02D"));
@@ -215,6 +214,10 @@ public class ChildSignedInActivity extends AppCompatActivity implements OnPermis
 			if (imgStatus != null) imgStatus.setColorFilter(android.graphics.Color.parseColor("#43A047"));
 			txtStatusDesc.setText("Your parents are keeping you safe online.");
 		}
+	}
+
+	private void updateDashboardUI(Child child) {
+	    // Deprecated. Handled by updateDashboardStatus now.
 	}
 
 	@Override
@@ -272,38 +275,28 @@ public class ChildSignedInActivity extends AppCompatActivity implements OnPermis
 		View dot = findViewById(R.id.viewAiStatusDot);
 		if (dot == null) return;
 
-		// Lookup child UID by email, then listen to aiStatus
-		FirebaseDatabase.getInstance().getReference("users/childs")
-				.orderByChild("email").equalTo(email)
-				.addListenerForSingleValueEvent(new ValueEventListener() {
-					@Override
-					public void onDataChange(@NonNull DataSnapshot snapshot) {
-						if (!snapshot.exists()) return;
-						childUidForAiDot = snapshot.getChildren().iterator().next().getKey();
-						if (childUidForAiDot == null) return;
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) return;
+        childUidForAiDot = user.getUid();
 
-						aiStatusListener = new ValueEventListener() {
-							@Override
-							public void onDataChange(@NonNull DataSnapshot s) {
-								Object rawAnomaly = s.child("isAnomaly").getValue();
-								boolean isAnomaly = Boolean.TRUE.equals(rawAnomaly);
-								runOnUiThread(() -> dot.setBackgroundTintList(
-										android.content.res.ColorStateList.valueOf(
-												isAnomaly
-														? Color.parseColor("#D32F2F")
-														: Color.parseColor("#43A047"))));
-							}
-							@Override
-							public void onCancelled(@NonNull DatabaseError e) {}
-						};
+        aiStatusListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot s) {
+                Object rawAnomaly = s.child("isAnomaly").getValue();
+                boolean isAnomaly = Boolean.TRUE.equals(rawAnomaly);
+                runOnUiThread(() -> dot.setBackgroundTintList(
+                        android.content.res.ColorStateList.valueOf(
+                                isAnomaly
+                                        ? Color.parseColor("#D32F2F")
+                                        : Color.parseColor("#43A047"))));
+            }
+            @Override
+            public void onCancelled(@NonNull DatabaseError e) {}
+        };
 
-						FirebaseDatabase.getInstance()
-								.getReference("users/childs/" + childUidForAiDot + "/aiStatus")
-								.addValueEventListener(aiStatusListener);
-					}
-					@Override
-					public void onCancelled(@NonNull DatabaseError e) {}
-				});
+        FirebaseDatabase.getInstance()
+                .getReference("users/childs/" + childUidForAiDot + "/aiStatus")
+                .addValueEventListener(aiStatusListener);
 	}
 	
 	private void startMainForegroundService(String email) {

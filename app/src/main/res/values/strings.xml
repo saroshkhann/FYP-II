@@ -189,4 +189,7 @@
         <item>Be kind to others online, just like you are in person.</item>
     </string-array>
 
+    <string name="accessibility_service_description">GuardianAI uses the Accessibility Service to monitor screen text for restricted keywords and block inappropriate content to protect your child.</string>
+    <string name="accessibility_permission">Accessibility Permission</string>
+    <string name="vpn_permission">VPN Permission</string>
 </resources>

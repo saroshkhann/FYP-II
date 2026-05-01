@@ -90,23 +90,14 @@ public class ChildDetailsActivity extends AppCompatActivity {
 
 				int id = menuItem.getItemId();
 
-				if (id == R.id.navApps) {
-					selectedFragment = new AppsFragment();
-					//bundle.putParcelableArrayList(APPS_EXTRA, apps);  //not needed since we're sending it from
-					//selectedFragment.setArguments(bundle);            //the ParentSignedInActivity
-
-				} else if (id == R.id.navLocation) {
-					selectedFragment = new LocationFragment();
-					//bundle.putString(CHILD_EMAIL_EXTRA, childEmail);
-					//selectedFragment.setArguments(bundle);
-
+				if (id == R.id.navDashboard) {
+					selectedFragment = new AppsFragment(); // Or a DashboardFragment if it exists
+				} else if (id == R.id.navMonitor) {
+					selectedFragment = new com.mustafafyp.guardianai.fragments.ContentNetworkFragment();
 				} else if (id == R.id.navActivityLog) {
 					selectedFragment = new ActivityLogFragment();
-
-				} else if (id == R.id.navScreenTime) {
-					selectedFragment = new ScreenTimeFragment();
-				} else if (id == R.id.navAiMonitor) {
-					selectedFragment = new AiMonitorFragment();
+				} else if (id == R.id.navSettingsMenu) {
+					selectedFragment = new ScreenTimeFragment(); // Using ScreenTime as placeholder for Settings for now
 				}
 
 
